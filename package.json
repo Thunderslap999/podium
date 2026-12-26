@@ -1,0 +1,78 @@
+{
+  "name": "podium",
+  "productName": "Podium",
+  "version": "1.0.0",
+  "description": "Present, rehearse and record HTML slide decks with a presenter display.",
+  "main": "src/main.js",
+  "author": "Md Mahedi Hassan",
+  "license": "MIT",
+  "homepage": "https://github.com/Thunderslap999/podium#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Thunderslap999/podium.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Thunderslap999/podium/issues"
+  },
+  "keywords": [
+    "presentation",
+    "slides",
+    "html-slides",
+    "reveal-js",
+    "presenter-view",
+    "screen-recording",
+    "electron",
+    "macos"
+  ],
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check src/main.js && node --check src/recorder.js && node --check src/deck-preload.js && node --check src/ui-preload.js && node --check ui/home.js && node --check ui/presenter.js && node --check scripts/smoke-test.js",
+    "test:smoke": "node scripts/smoke-test.js",
+    "test": "npm run check && npm run test:smoke",
+    "build:mac": "electron-builder --mac dir",
+    "build:dmg": "electron-builder --mac dmg"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0"
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "app.podium.presenter",
+    "productName": "Podium",
+    "files": [
+      "src/**",
+      "ui/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**"
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        "dir"
+      ],
+      "identity": null,
+      "icon": "build/icon.png",
+      "darkModeSupport": true,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Podium records your voice when you record a slideshow."
+      }
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "html",
+          "htm"
+        ],
+        "name": "HTML Presentation",
+        "role": "Viewer",
+        "rank": "Alternate"
+      }
+    ]
+  }
+}

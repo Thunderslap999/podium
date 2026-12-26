@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: mediastream:">
+<title>Presenter</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+body{background:#0b0d0f}
+.p{display:grid;grid-template-rows:72px 1fr 72px;height:100%}
+.top{display:flex;align-items:center;gap:24px;padding:0 32px;border-bottom:1px solid var(--line)}
+.slideno{display:flex;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums}
+.slideno b{font-size:32px;font-weight:800;letter-spacing:-.02em}
+.slideno span{color:var(--muted);font-size:18px}
+.modechip{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:var(--panel2);color:var(--muted)}
+.modechip.record{background:#3a1715;color:#ff8a80}
+.jump{font:700 20px var(--mono);color:var(--accent);background:rgba(127,209,174,.1);border:1px solid rgba(127,209,174,.4);padding:4px 12px;border-radius:var(--r-sm)}
+.jump[hidden]{display:none}
+.spacer{flex:1}
+.recbox{display:flex;align-items:center;gap:12px;font:700 20px var(--mono);font-variant-numeric:tabular-nums}
+.recbox[hidden]{display:none}
+.recbox .dot{width:12px;height:12px;border-radius:50%;background:var(--rec);animation:blink 1s steps(2) infinite}
+.recbox.paused .dot{animation:none;background:var(--warn)}
+@keyframes blink{50%{opacity:.25}}
+.meter{width:96px;height:8px;border-radius:8px;background:var(--panel2);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent) 70%,var(--warn) 85%,var(--rec));transition:width .06s}
+.clock{color:var(--muted);font:600 18px var(--font);font-variant-numeric:tabular-nums}
+.timer{font:800 32px var(--font);font-variant-numeric:tabular-nums;letter-spacing:-.01em;padding:0 8px;border-radius:var(--r-sm)}
+.timer:hover{background:var(--panel2)}
+.timer.warn{color:var(--warn)} .timer.over{color:var(--rec)}
+.timer small{font-size:12px;font-weight:700;color:var(--muted);margin-left:8px;letter-spacing:.06em;text-transform:uppercase}
+
+.body{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:24px;padding:24px 32px;min-height:0}
+.body.nonext .nxt{display:none}
+.body.nonotes .notes{display:none}
+.body.nonext.nonotes{grid-template-columns:1fr}
+.col{display:flex;flex-direction:column;gap:12px;min-height:0}
+.col .label{display:flex;align-items:center;gap:8px}
+.cur .fit{flex:1}
+.cur .ab{box-shadow:0 0 0 2px var(--accent), 0 16px 60px rgba(0,0,0,.6)}
+.right{display:grid;grid-template-rows:auto 1fr;gap:24px;min-height:0}
+.body.nonext .right{grid-template-rows:1fr}
+.nxt .fit{height:min(30vh, 320px)}
+.nxt .ab{opacity:.92}
+.endcard{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:#0d0f11;color:var(--muted);font-weight:700;font-size:18px}
+.endcard[hidden]{display:none}
+.notes{display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg)}
+.notes .bar{display:flex;align-items:center;gap:4px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line)}
+.notes .bar .label{flex:1}
+.notes .bar .icon-btn{width:32px;height:32px;font-weight:800;font-size:13px}
+.notes .bar .edited{font-size:11px;color:var(--accent);font-weight:700;letter-spacing:.04em;text-transform:none}
+.ntext{flex:1;min-height:0;padding:16px 24px 50vh;line-height:1.45;user-select:text;color:#f3f5f7}
+.ntext p{margin:0 0 .75em}
+.ntext .opt{color:var(--muted);font-style:italic}
+.ntext .empty{color:var(--faint);font-style:italic}
+.nedit{flex:1;min-height:0;margin:12px;padding:12px;border-radius:var(--r-sm);background:var(--bg2);border:1px solid var(--line2);color:var(--text);font:inherit;line-height:1.45;resize:none;user-select:text}
+.nedit[hidden]{display:none}
+.notes .editbar{display:flex;gap:8px;padding:0 12px 12px;justify-content:flex-end}
+.notes .editbar[hidden]{display:none}
+
+.foot{display:flex;align-items:center;gap:8px;padding:0 24px;border-top:1px solid var(--line)}
+.foot .sep{width:1px;height:28px;background:var(--line2);margin:0 8px}
+.foot .grow{flex:1}
+.swatches{display:flex;gap:6px;margin-left:4px}
+.swatches[hidden]{display:none}
+.swatches button{width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 2px var(--bg)}
+.swatches button.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--text)}
+.cur .shield.laser{cursor:none}
+.cur .shield.pen{cursor:crosshair}
+
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(5,6,7,.82);backdrop-filter:blur(8px);display:grid;place-items:center}
+.overlay[hidden]{display:none}
+.sheet{width:min(1100px,92vw);max-height:84vh;background:var(--panel);border:1px solid var(--line2);border-radius:20px;padding:32px;display:flex;flex-direction:column;gap:16px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.sheet h2{font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;min-height:0}
+.grid button{text-align:left;padding:16px;border-radius:var(--r);background:var(--panel2);border:1px solid var(--line2);display:flex;gap:12px;align-items:baseline}
+.grid button:hover{border-color:var(--accent)}
+.grid button.on{background:rgba(127,209,174,.14);border-color:var(--accent)}
+.grid .n{font:700 13px var(--mono);color:var(--accent);min-width:24px}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 32px}
+.keys div{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.keys span:last-child{display:flex;gap:4px}
+.count{font:800 220px var(--font);color:#fff;text-shadow:0 10px 60px rgba(0,0,0,.6)}
+.count small{display:block;text-align:center;font-size:18px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+.done{width:min(560px,92vw)}
+.done p{color:var(--muted);word-break:break-all}
+.done .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line2);padding:12px 20px;border-radius:999px;font-weight:600;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.toast[hidden]{display:none}
+.saving{display:flex;flex-direction:column;align-items:center;gap:16px;color:var(--muted);font-weight:600}
+.spin{width:40px;height:40px;border-radius:50%;border:4px solid var(--line2);border-top-color:var(--accent);animation:spin 0.9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="p">
+  <header class="top">
+    <div class="slideno"><b id="sn">1</b><span>of <span id="sc">–</span></span></div>
+    <span class="modechip" id="modechip"></span>
+    <span class="jump" id="jump" hidden></span>
+    <div class="spacer"></div>
+    <div class="recbox" id="recbox" hidden><span class="dot"></span><span id="recTime">00:00</span><div class="meter" title="Microphone level"><i id="meter"></i></div></div>
+    <div class="clock" id="clock"></div>
+    <button class="timer" id="timer" title="Click to switch elapsed / countdown · R to reset">00:00</button>
+  </header>
+
+  <div class="body" id="body">
+    <section class="col cur">
+      <div class="label">Current slide <span id="blankTag" style="color:var(--warn)"></span></div>
+      <div class="fit" id="curFit"><div class="ab" id="curBox"><div class="shield" id="curShield"></div></div></div>
+    </section>
+    <aside class="right">
+      <section class="col nxt">
+        <div class="label">Next</div>
+        <div class="fit" id="nxtFit"><div class="ab" id="nxtBox"><div class="shield"></div><div class="endcard" id="endcard" hidden>End of slideshow</div></div></div>
+      </section>
+      <section class="notes">
+        <div class="bar">
+          <span class="label">Script <span class="edited" id="edited"></span></span>
+          <button class="icon-btn" id="fMinus" title="Smaller text (−)">A−</button>
+          <button class="icon-btn" id="fPlus" title="Larger text (+)">A+</button>
+          <button class="icon-btn" id="autoBtn" title="Auto-scroll (A) · speed [ ]">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v14M6 12l6 6 6-6"/></svg></button>
+          <button class="icon-btn" id="editBtn" title="Edit script">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+        </div>
+        <div class="ntext scroll" id="notes"></div>
+        <textarea class="nedit" id="nedit" hidden spellcheck="true" placeholder="Write what you'll say on this slide. Blank line = new paragraph."></textarea>
+        <div class="editbar" id="editbar" hidden>
+          <button class="btn" id="nReset" title="Go back to the script inside the HTML file">Use deck’s script</button>
+          <button class="btn" id="nCancel">Cancel</button>
+          <button class="btn primary" id="nSave">Save</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <button class="icon-btn" id="prevBtn" title="Previous (←)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="icon-btn" id="nextBtn" title="Next (→ or Space)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <span class="sep"></span>
+    <button class="icon-btn" id="laserBtn" title="Laser pointer (L)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><circle cx="12" cy="12" r="8" opacity=".45"/></svg></button>
+    <button class="icon-btn" id="penBtn" title="Pen (I)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3-1 5-3 6-5l9-9a2.1 2.1 0 0 0-3-3l-9 9c-2 1-4 3-5 6z"/></svg></button>
+    <div class="swatches" id="swatches" hidden></div>
+    <button class="icon-btn" id="eraseBtn" title="Clear drawings (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21h12M5 15l8-8 6 6-6 6H9z"/></svg></button>
+    <span class="sep"></span>
+    <button class="icon-btn" id="blackBtn" title="Black screen (B)"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" fill="currentColor"/></svg></button>
+    <button class="icon-btn" id="whiteBtn" title="White screen (W)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="12" rx="2"/></svg></button>
+    <button class="icon-btn" id="navBtn" title="Go to slide (G)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
+    <button class="icon-btn" id="swapBtn" title="Switch displays (X)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg></button>
+    <div class="grow"></div>
+    <div id="recCtl" style="display:flex;gap:8px"></div>
+    <button class="icon-btn" id="helpBtn" title="Keyboard shortcuts (?)" style="font-weight:800">?</button>
+    <button class="btn" id="endBtn" title="End show (Esc)">End Show</button>
+  </footer>
+</div>
+
+<div class="overlay" id="navOv" hidden><div class="sheet"><h2>Go to slide</h2><div class="grid scroll" id="navGrid"></div></div></div>
+<div class="overlay" id="helpOv" hidden><div class="sheet"><h2>Keyboard shortcuts</h2><div class="keys" id="keys"></div></div></div>
+<div class="overlay" id="countOv" hidden><div class="count" id="countNum">3</div></div>
+<div class="overlay" id="saveOv" hidden><div class="saving"><div class="spin"></div><span id="saveMsg">Saving video…</span></div></div>
+<div class="overlay" id="doneOv" hidden><div class="sheet done"><h2 id="doneTitle">Recording saved</h2><p id="doneInfo"></p><div class="row" id="doneRow"></div></div></div>
+<div class="toast" id="toast" hidden></div>
+<script src="presenter.js"></script>
+</body>
+</html>

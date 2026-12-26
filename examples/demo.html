@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Podium demo deck</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: #0c1613; color: #eef7f2; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 9vh 9vw; display: flex; flex-direction: column; justify-content: center; opacity: 0; visibility: hidden; transition: opacity .5s; }
+  .slide.active { opacity: 1; visibility: visible; }
+  h1 { font-size: 9vw; line-height: 1; letter-spacing: -.03em; }
+  h2 { font-size: 5vw; line-height: 1.1; letter-spacing: -.02em; margin-bottom: 4vh; }
+  p, li { font-size: 2.3vw; line-height: 1.5; color: #b6cdc1; }
+  h1 + p { margin-top: 4vh; }
+  ul { padding-left: 1.2em; }
+  b { color: #8fe3b8; }
+  .slide > * { transform: translateY(3vh); transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
+  .slide.active > * { transform: none; }
+  .bar { height: 5vh; margin: 1.2vh 0; border-radius: 1vh; background: #56b88c; transform: scaleX(0); transform-origin: left; transition: transform 1s .2s; }
+  .slide.active .bar { transform: scaleX(var(--w)); }
+  aside.notes { display: none; }
+</style>
+</head>
+<body>
+<section class="slide active">
+  <h1>Podium</h1>
+  <p>Present, rehearse and record HTML slide decks.</p>
+  <aside class="notes"><p>Welcome. This is the script for the first slide. Only you can see it.</p><p>Press the right arrow key to move on.</p></aside>
+</section>
+<section class="slide">
+  <h2>Your deck stays a web page</h2>
+  <ul><li>Same <b>animations</b></li><li>Same <b>fonts</b></li><li>Same <b>scripts</b></li></ul>
+  <aside class="notes"><p>The deck is not converted. It runs in Chromium, so it looks the way it does in the browser.</p></aside>
+</section>
+<section class="slide">
+  <h2>Animations replay</h2>
+  <div class="bar" style="--w:.45"></div><div class="bar" style="--w:.7"></div><div class="bar" style="--w:.95"></div>
+  <aside class="notes"><p>The bars grow each time this slide opens. The recording shows the same motion.</p></aside>
+</section>
+<section class="slide">
+  <h2>Point and draw</h2>
+  <p>Press <b>L</b> for the laser pointer and <b>I</b> for the pen. Both appear in the video.</p>
+  <aside class="notes"><p>Draw over the current slide in the presenter view. Press E to clear.</p></aside>
+</section>
+<section class="slide">
+  <h2>Now open your own deck</h2>
+  <p>Drop any .html file onto the Podium window.</p>
+  <aside class="notes"><p>That is the end of the demo.</p></aside>
+</section>
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  let i = 0;
+  const show = n => { i = Math.max(0, Math.min(slides.length - 1, n)); slides.forEach((s, k) => s.classList.toggle('active', k === i)); };
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') show(i + 1);
+    if (e.key === 'ArrowLeft') show(i - 1);
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+  });
+</script>
+</body>
+</html>

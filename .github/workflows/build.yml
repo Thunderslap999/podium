@@ -1,0 +1,39 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: Record the demo deck
+        run: npm run test:smoke -- smoke-output
+      - name: Build Podium.app
+        run: npm run build:mac
+      - name: Upload screenshots and video
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-output
+          path: smoke-output
+          if-no-files-found: ignore
+          retention-days: 7

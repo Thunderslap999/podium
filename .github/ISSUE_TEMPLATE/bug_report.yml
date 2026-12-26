@@ -1,0 +1,30 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open a deck\n2. Press Record\n3. ..."
+    validations:
+      required: true
+  - type: dropdown
+    id: deck
+    attributes:
+      label: Kind of deck
+      options: [Slides with an active class, reveal.js, Scrolling page, Other, Not sure]
+  - type: input
+    id: env
+    attributes:
+      label: macOS version and Mac model
+      placeholder: macOS 26, MacBook Air M2
+    validations:
+      required: true
